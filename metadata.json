@@ -1,0 +1,6 @@
+{
+  "name": "Маргарита Музыченко — Визитка и онлайн-запись",
+  "description": "Персональная визитка и система онлайн-записи к пианистке, вокальному коучу и основателю студии i Play Piano Маргарите Музыченко. Краснопресненская наб. 2/1, Москва.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
