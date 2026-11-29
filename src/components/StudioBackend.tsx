@@ -1,28 +1,39 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
+  AlertCircle,
   ArrowLeft,
+  BookOpen,
   CalendarCheck,
+  Check,
   CheckCircle2,
+  CheckSquare,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Database,
   Download,
   ExternalLink,
+  FolderOpen,
+  LayoutGrid,
+  ListTodo,
   LogIn,
   LogOut,
+  Moon,
+  Music2,
   Plus,
   Search,
   Server,
   Sparkles,
+  Square,
+  Sun,
   Trash2,
   TrendingDown,
   TrendingUp,
   Users,
+  Volume2,
   Wallet,
   XCircle,
-  BookOpen,
-  Check,
-  AlertCircle,
-  Database,
 } from 'lucide-react';
 import {
   BookingRecord,
@@ -62,6 +73,7 @@ import {
   DEMO_STUDENTS,
   DEMO_TRANSACTIONS,
 } from '../data/studioDemoData';
+import { PROFILE_INFO } from '../data/profileData';
 import {
   calculateFinancialSummary,
   calculateSchoolStats,
@@ -71,14 +83,28 @@ import {
   formatPercent,
 } from '../utils/finance';
 import { DISCIPLINE_LABELS } from '../utils/booking';
+import { playLyricalArpeggio, playPianoNote } from '../utils/audioPiano';
 import { HostingGuideModal } from './HostingGuideModal';
 
 type WorkspaceTab = 'overview' | 'bookings' | 'students' | 'finance';
+type MicaTheme = 'light' | 'dark';
 
 interface StudioBackendProps {
   initialTab?: WorkspaceTab;
   onExitWorkspace: () => void;
 }
+
+interface StudioTodoItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+const DEFAULT_STUDIO_TODOS: StudioTodoItem[] = [
+  { id: 'td-1', text: 'Настроить педаль рояля перед субботним вечером', done: false },
+  { id: 'td-2', text: 'Отправить ноты Эйнауди ученице Виктории', done: false },
+  { id: 'td-3', text: 'Напомнить Елене о продлении абонемента', done: true },
+];
 
 const DISCIPLINE_SHORT: Record<DisciplineType, string> = {
   piano: 'Фортепиано',
@@ -105,23 +131,119 @@ const CATEGORY_LABELS: Record<TransactionCategory, string> = {
   other: 'Прочее',
 };
 
-const STATUS_STYLE: Record<LessonStatus, { label: string; badge: string }> = {
+const STATUS_STYLE: Record<LessonStatus, { label: string; light: string; dark: string }> = {
   pending: {
     label: 'Ожидает',
-    badge: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
+    light: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
+    dark: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
   },
   confirmed: {
     label: 'Подтверждён',
-    badge: 'bg-[#E0F2FE] text-[#075985] border-[#BAE6FD]',
+    light: 'bg-[#E0F2FE] text-[#075985] border-[#BAE6FD]',
+    dark: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
   },
   completed: {
     label: 'Проведён',
-    badge: 'bg-[#ECF8ED] text-[#008A05] border-[#CBE9CE]',
+    light: 'bg-[#ECF8ED] text-[#008A05] border-[#CBE9CE]',
+    dark: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
   },
   cancelled: {
     label: 'Отменён',
-    badge: 'bg-[#FFF0F3] text-[#C13515] border-[#FFCCD5]',
+    light: 'bg-[#FFF0F3] text-[#C13515] border-[#FFCCD5]',
+    dark: 'bg-rose-500/20 text-rose-200 border-rose-400/30',
   },
+};
+
+interface DeskBoxContainerProps {
+  id: string;
+  title: string;
+  subtitle?: string;
+  countBadge?: string | number;
+  icon: React.ReactNode;
+  isDark: boolean;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  rightSlot?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}
+
+const DeskBoxContainer: React.FC<DeskBoxContainerProps> = ({
+  title,
+  subtitle,
+  countBadge,
+  icon,
+  isDark,
+  collapsed,
+  onToggleCollapse,
+  rightSlot,
+  children,
+  className = '',
+}) => {
+  return (
+    <section
+      className={`rounded-[14px] transition-all duration-200 ${
+        isDark ? 'deskbox-acrylic-dark text-[#F3F4F6]' : 'deskbox-acrylic-light text-[#1F2328]'
+      } ${className}`}
+    >
+      {/* WinUI 3 DeskBox Window Title Bar */}
+      <div
+        className={`px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 border-b ${
+          collapsed ? 'border-transparent' : isDark ? 'border-white/10' : 'border-black/8'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+              isDark ? 'bg-[#60CDFF]/15 text-[#60CDFF]' : 'bg-[#0067C0]/10 text-[#0067C0]'
+            }`}
+          >
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold tracking-tight truncate">{title}</h3>
+              {countBadge !== undefined && (
+                <span
+                  className={`text-[11px] font-mono-num font-semibold px-1.5 py-0.5 rounded-md ${
+                    isDark ? 'bg-white/10 text-white/80' : 'bg-black/6 text-[#4B5563]'
+                  }`}
+                >
+                  {countBadge}
+                </span>
+              )}
+            </div>
+            {subtitle && !collapsed && (
+              <p className={`text-[11px] truncate ${isDark ? 'text-white/60' : 'text-[#57606A]'}`}>
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {rightSlot}
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              isDark ? 'hover:bg-white/10 text-white/70' : 'hover:bg-black/5 text-[#57606A]'
+            }`}
+            title={collapsed ? 'Развернуть бокс' : 'Свернуть в заголовок'}
+            aria-label={collapsed ? `Развернуть ${title}` : `Свернуть ${title}`}
+          >
+            {collapsed ? (
+              <ChevronDown className="w-4 h-4" />
+            ) : (
+              <ChevronUp className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {!collapsed && <div className="p-4 sm:p-5">{children}</div>}
+    </section>
+  );
 };
 
 export const StudioBackend: React.FC<StudioBackendProps> = ({
@@ -129,6 +251,20 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
   onExitWorkspace,
 }) => {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialTab);
+  const [micaTheme, setMicaTheme] = useState<MicaTheme>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem('deskbox_mica_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    }
+    return 'light';
+  });
+  const isDark = micaTheme === 'dark';
+
+  const [collapsedBoxes, setCollapsedBoxes] = useState<Record<string, boolean>>({});
+  const toggleBox = (id: string) =>
+    setCollapsedBoxes((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  // Auth & Sync states
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
@@ -136,12 +272,36 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isSeeding, setIsSeeding] = useState(false);
 
-  // Studio datasets (live Firestore when authenticated as admin; interactive Demo otherwise)
+  // Studio datasets
   const [bookings, setBookings] = useState<BookingRecord[]>(DEMO_BOOKINGS);
   const [students, setStudents] = useState<StudentProfile[]>(DEMO_STUDENTS);
   const [lessons, setLessons] = useState<LessonRecord[]>(DEMO_LESSONS);
   const [transactions, setTransactions] =
     useState<FinancialTransactionRecord[]>(DEMO_TRANSACTIONS);
+
+  // DeskBox Utility Widgets state (Todo + Quick Notes + Sound Fork)
+  const [todos, setTodos] = useState<StudioTodoItem[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = window.localStorage.getItem('deskbox_studio_todos');
+        if (raw) return JSON.parse(raw);
+      } catch {
+        // Fallback
+      }
+    }
+    return DEFAULT_STUDIO_TODOS;
+  });
+  const [newTodoText, setNewTodoText] = useState('');
+  const [quickNote, setQuickNote] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return (
+        window.localStorage.getItem('deskbox_studio_note') ||
+        'В пятницу репетиция программы Шопена и Эйнауди к камерному вечеру.'
+      );
+    }
+    return '';
+  });
+  const [playingTone, setPlayingTone] = useState<string | null>(null);
 
   // Filters & search
   const [bookingFilter, setBookingFilter] = useState<'all' | LessonStatus>('all');
@@ -150,7 +310,7 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [showHostingGuide, setShowHostingGuide] = useState(false);
 
-  // Forms / modals state
+  // Forms state
   const [showStudentForm, setShowStudentForm] = useState(false);
   const [newStudent, setNewStudent] = useState({
     fullName: '',
@@ -179,6 +339,24 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
   const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
   const [lessonHomeworkDraft, setLessonHomeworkDraft] = useState('');
   const [lessonNotesDraft, setLessonNotesDraft] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('deskbox_mica_theme', micaTheme);
+    }
+  }, [micaTheme]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('deskbox_studio_todos', JSON.stringify(todos));
+    }
+  }, [todos]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('deskbox_studio_note', quickNote);
+    }
+  }, [quickNote]);
 
   // Listen to Firebase Auth state
   useEffect(() => {
@@ -268,7 +446,9 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
         DEMO_BOOKINGS.map(({ id: _id, ...rest }) => rest)
       );
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Ошибка загрузки стартовых данных');
+      setSyncError(
+        err instanceof Error ? err.message : 'Ошибка загрузки стартовых данных'
+      );
     } finally {
       setIsSeeding(false);
     }
@@ -290,7 +470,9 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
           price: booking.amount || 4500,
           isPaid: false,
           status: 'confirmed',
-          teacherNotes: booking.preferredTime ? `Пожелание: ${booking.preferredTime}` : undefined,
+          teacherNotes: booking.preferredTime
+            ? `Пожелание: ${booking.preferredTime}`
+            : undefined,
           createdAt: new Date().toISOString(),
         });
       }
@@ -455,6 +637,25 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
     setShowTxForm(false);
   };
 
+  const handleAddTodo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = newTodoText.trim();
+    if (!text) return;
+    setTodos((prev) => [{ id: `td-${Date.now()}`, text, done: false }, ...prev]);
+    setNewTodoText('');
+  };
+
+  const handlePlayTone = (note: string) => {
+    setPlayingTone(note);
+    if (note === 'arp') {
+      playLyricalArpeggio();
+      setTimeout(() => setPlayingTone(null), 1500);
+    } else {
+      playPianoNote(note, 2.0, 0.25);
+      setTimeout(() => setPlayingTone(null), 800);
+    }
+  };
+
   const handleDownloadCsv = () => {
     const csv = exportTransactionsToCsv(normalizedTx);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -507,85 +708,141 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
     ...finance.monthlySeries.flatMap((m) => [m.income, m.expenses])
   );
 
+  // Fluent subtle color tokens
+  const accentBtn = isDark
+    ? 'bg-[#60CDFF] hover:bg-[#4CC2FF] text-[#111318]'
+    : 'bg-[#0067C0] hover:bg-[#005A9E] text-white';
+  const secondarySurface = isDark
+    ? 'bg-white/6 border-white/10 text-white'
+    : 'bg-white/75 border-black/8 text-[#1F2328]';
+  const mutedText = isDark ? 'text-white/65' : 'text-[#57606A]';
+  const inputSurface = isDark
+    ? 'bg-black/25 border-white/15 text-white placeholder:text-white/40 focus:border-[#60CDFF]'
+    : 'bg-white/90 border-black/15 text-[#1F2328] placeholder:text-[#6E7781] focus:border-[#0067C0]';
+
   return (
-    <div className="min-h-screen bg-[#F7F7F7] text-[#222222] flex flex-col">
-      {/* Airbnb Host Top Bar */}
-      <header className="sticky top-0 z-40 bg-white border-b border-[#EBEBEB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
+    <div
+      className={`min-h-screen relative flex flex-col pb-24 transition-colors duration-300 ${
+        isDark ? 'bg-[#12141A] text-[#F3F4F6]' : 'bg-[#EAEEF5] text-[#1F2328]'
+      }`}
+    >
+      {/* DeskBox Desktop Panorama Backdrop */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <img
+          src={PROFILE_INFO.images.heroBg}
+          alt=""
+          referrerPolicy="no-referrer"
+          className={`w-full h-full object-cover scale-105 blur-2xl transition-opacity duration-500 ${
+            isDark ? 'opacity-25' : 'opacity-22'
+          }`}
+        />
+        <div
+          className={`absolute inset-0 ${
+            isDark
+              ? 'bg-gradient-to-br from-[#141720]/90 via-[#181B24]/88 to-[#0F1117]/94'
+              : 'bg-gradient-to-br from-[#EEF3FA]/88 via-[#F4F6FA]/85 to-[#E5ECF6]/90'
+          }`}
+        />
+      </div>
+
+      {/* DeskBox Top Task / Shell Bar (3-Zone Contract) */}
+      <header
+        className={`sticky top-0 z-40 border-b transition-colors ${
+          isDark
+            ? 'bg-[#1B1D24]/80 border-white/10 backdrop-blur-2xl'
+            : 'bg-white/75 border-black/8 backdrop-blur-2xl'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Zone 1: Back & DeskBox Title */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={onExitWorkspace}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#DDDDDD] hover:border-[#222222] text-xs font-semibold text-[#222222] transition-colors whitespace-nowrap cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                isDark
+                  ? 'border-white/15 bg-white/6 hover:bg-white/12 text-white'
+                  : 'border-black/12 bg-white/80 hover:bg-white text-[#1F2328]'
+              }`}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>На сайт</span>
             </button>
-            <span className="hidden xl:inline text-sm font-bold text-[#222222] whitespace-nowrap">
-              Кабинет i Play Piano
-            </span>
+            <div className="hidden md:flex items-center gap-2 whitespace-nowrap">
+              <span className="text-sm font-bold tracking-tight">DeskBox</span>
+              <span className={`text-xs ${mutedText}`}>· i Play Piano</span>
+            </div>
           </div>
 
-          {/* Airbnb Underlined Host Tabs */}
-          <nav className="hidden lg:flex items-center gap-6 h-full">
-            {(
-              [
-                { id: 'overview', label: 'Обзор' },
-                { id: 'bookings', label: `Заявки и уроки (${bookings.length})` },
-                { id: 'students', label: `Ученики (${students.length})` },
-                { id: 'finance', label: 'Финансы' },
-              ] as const
-            ).map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`h-full inline-flex items-center text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'border-[#222222] text-[#222222]'
-                      : 'border-transparent text-[#6A6A6A] hover:text-[#222222]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
+          {/* Zone 2: DeskBox Spotlight Search */}
+          <div className="flex-1 max-w-md hidden sm:block">
+            <div className="relative">
+              <Search
+                className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 ${mutedText}`}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Быстрый поиск по ученикам, заявкам и кассе..."
+                className={`w-full pl-9 pr-3 py-1.5 rounded-lg border text-xs focus:outline-none transition-colors ${inputSurface}`}
+              />
+            </div>
+          </div>
 
-          {/* Right Auth / Utility Zone */}
+          {/* Zone 3: Mica Theme + Hosting + Google Auth */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setMicaTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                isDark
+                  ? 'border-white/15 bg-white/6 hover:bg-white/12 text-white'
+                  : 'border-black/12 bg-white/80 hover:bg-white text-[#1F2328]'
+              }`}
+              title="Переключить Светлую / Тёмную Mica"
+            >
+              {isDark ? (
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-[#0067C0]" />
+              )}
+              <span className="hidden lg:inline">{isDark ? 'Светлая Mica' : 'Тёмная Mica'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowHostingGuide(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DDDDDD] hover:border-[#222222] text-xs font-semibold text-[#222222] transition-colors whitespace-nowrap cursor-pointer"
+              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                isDark
+                  ? 'border-white/15 bg-white/6 hover:bg-white/12 text-white'
+                  : 'border-black/12 bg-white/80 hover:bg-white text-[#1F2328]'
+              }`}
             >
               <Server className="w-3.5 h-3.5 text-[#FF385C]" />
               <span>sweb.ru</span>
             </button>
 
             {authLoading ? (
-              <span className="text-xs text-[#6A6A6A]">Проверка...</span>
+              <span className={`text-xs ${mutedText}`}>Проверка...</span>
             ) : user ? (
-              <div className="flex items-center gap-2">
-                <span className="hidden xl:inline text-xs font-medium text-[#6A6A6A] max-w-[150px] truncate">
-                  {user.email}
-                </span>
-                <button
-                  type="button"
-                  onClick={signOutUser}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7F7F7] hover:bg-[#EBEBEB] text-xs font-semibold text-[#222222] whitespace-nowrap cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Выйти</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={signOutUser}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                  isDark
+                    ? 'border-white/15 bg-white/10 hover:bg-white/16 text-white'
+                    : 'border-black/12 bg-white hover:bg-[#F3F4F6] text-[#1F2328]'
+                }`}
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Выйти</span>
+              </button>
             ) : (
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${accentBtn}`}
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Войти (Google)</span>
@@ -593,52 +850,36 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
             )}
           </div>
         </div>
-
-        {/* Mobile Tab Bar */}
-        <div className="lg:hidden border-t border-[#EBEBEB] px-4 py-2 flex items-center gap-2 overflow-x-auto bg-white">
-          {(
-            [
-              { id: 'overview', label: 'Обзор' },
-              { id: 'bookings', label: 'Заявки и уроки' },
-              { id: 'students', label: 'Ученики' },
-              { id: 'finance', label: 'Финансы' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-[#222222] text-white'
-                  : 'bg-[#F7F7F7] text-[#6A6A6A]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 space-y-6">
-        {/* Live Sync vs Demo Banner */}
+      {/* Main DeskBox Desktop Widgets Canvas */}
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {/* Auth / Local-First Banner */}
         {!isLiveMode ? (
-          <div className="bg-white border border-[#DDDDDD] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            className={`rounded-[14px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              isDark ? 'deskbox-acrylic-dark' : 'deskbox-acrylic-light'
+            }`}
+          >
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#FFF0F3] text-[#FF385C] flex items-center justify-center shrink-0">
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  isDark ? 'bg-[#60CDFF]/15 text-[#60CDFF]' : 'bg-[#0067C0]/10 text-[#0067C0]'
+                }`}
+              >
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-sm font-bold text-[#222222]">
-                  Интерактивный демо-режим рабочей панели
+                <div className="text-xs font-bold">
+                  Локальный режим рабочего стола (DeskBox Preview)
                 </div>
-                <p className="text-xs text-[#6A6A6A] mt-0.5">
+                <p className={`text-xs mt-0.5 ${mutedText}`}>
                   {user && !isAdmin
                     ? `Вы вошли как ${user.email}, но права администратора настроены для ${PRIMARY_ADMIN_EMAIL}.`
-                    : `Войдите через Google (${PRIMARY_ADMIN_EMAIL}), чтобы синхронизироваться с реальной базой Firestore.`}
+                    : `Войдите через Google (${PRIMARY_ADMIN_EMAIL}) для живой синхронизации с облаком Firestore.`}
                 </p>
                 {authError && (
-                  <p className="text-xs text-[#C13515] mt-1">{authError}</p>
+                  <p className="text-xs text-rose-500 mt-1">{authError}</p>
                 )}
               </div>
             </div>
@@ -646,53 +887,61 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="px-4 py-2.5 rounded-xl bg-[#222222] hover:bg-black text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${accentBtn}`}
               >
-                Подключить живую базу Firestore
+                Синхронизировать с Firestore
               </button>
             )}
           </div>
         ) : (
-          <div className="bg-white border border-[#CBE9CE] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-[#008A05] font-semibold">
+          <div
+            className={`rounded-[14px] px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+              isDark ? 'deskbox-acrylic-dark' : 'deskbox-acrylic-light'
+            }`}
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="w-4 h-4" />
-              <span>Подключено к живой базе Firestore (обновление в реальном времени)</span>
+              <span>Подключено к живой базе Firestore ({user?.email})</span>
             </div>
             {bookings.length === 0 && students.length === 0 && transactions.length === 0 && (
               <button
                 type="button"
                 onClick={handleSeedDatabase}
                 disabled={isSeeding}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#222222] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
               >
                 <Database className="w-3.5 h-3.5" />
-                <span>{isSeeding ? 'Загрузка...' : 'Загрузить стартовые данные'}</span>
+                <span>{isSeeding ? 'Загрузка...' : 'Заполнить стартовые боксы'}</span>
               </button>
             )}
           </div>
         )}
 
         {syncError && (
-          <div className="bg-[#FFF0F3] border border-[#FFCCD5] rounded-2xl p-4 flex items-center gap-2.5 text-xs text-[#C13515]">
+          <div className="rounded-[14px] bg-rose-500/15 border border-rose-500/30 p-3.5 flex items-center gap-2 text-xs text-rose-600">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>Ошибка синхронизации: {syncError}</span>
+            <span>Ошибка Firestore: {syncError}</span>
           </div>
         )}
 
-        {/* TAB 1: OVERVIEW & TODAY */}
+        {/* VIEW 1: DESKBOX DESKTOP ORGANIZER (OVERVIEW + MODULAR BOXES) */}
         {activeTab === 'overview' && (
-          <div className="space-y-6">
-            {/* 4 Key Studio KPI Cards */}
+          <div className="space-y-5">
+            {/* Top 4 Compact DeskBox Metric Tiles */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#6A6A6A] mb-2">
+              <div
+                className={`rounded-[14px] p-4 ${
+                  isDark ? 'deskbox-acrylic-dark' : 'deskbox-acrylic-light'
+                }`}
+              >
+                <div className={`flex items-center justify-between text-xs font-semibold ${mutedText} mb-1.5`}>
                   <span>Чистая прибыль</span>
                   <Wallet className="w-4 h-4 text-[#FF385C]" />
                 </div>
-                <div className="text-2xl font-bold text-[#222222] font-mono-num">
+                <div className="text-2xl font-bold font-mono-num">
                   {formatCurrency(finance.netProfit)}
                 </div>
-                <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#008A05]">
+                <div className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#16A34A]">
                   <TrendingUp className="w-3.5 h-3.5" />
                   <span className="font-mono-num">
                     Рентабельность {finance.profitMarginPercent.toFixed(1)}%
@@ -700,19 +949,23 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                 </div>
               </div>
 
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#6A6A6A] mb-2">
+              <div
+                className={`rounded-[14px] p-4 ${
+                  isDark ? 'deskbox-acrylic-dark' : 'deskbox-acrylic-light'
+                }`}
+              >
+                <div className={`flex items-center justify-between text-xs font-semibold ${mutedText} mb-1.5`}>
                   <span>Валовая выручка</span>
-                  <TrendingUp className="w-4 h-4 text-[#008A05]" />
+                  <TrendingUp className="w-4 h-4 text-[#16A34A]" />
                 </div>
-                <div className="text-2xl font-bold text-[#222222] font-mono-num">
+                <div className="text-2xl font-bold font-mono-num">
                   {formatCurrency(finance.totalIncome)}
                 </div>
                 <div
-                  className={`mt-2 inline-flex items-center gap-1 text-xs font-semibold ${
+                  className={`mt-1.5 inline-flex items-center gap-1 text-xs font-semibold ${
                     finance.monthlyComparison.growthPercent >= 0
-                      ? 'text-[#008A05]'
-                      : 'text-[#C13515]'
+                      ? 'text-[#16A34A]'
+                      : 'text-[#DC2626]'
                   }`}
                 >
                   {finance.monthlyComparison.growthPercent >= 0 ? (
@@ -721,121 +974,135 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                     <TrendingDown className="w-3.5 h-3.5" />
                   )}
                   <span className="font-mono-num">
-                    {formatPercent(finance.monthlyComparison.growthPercent)} к прошлому месяцу
+                    {formatPercent(finance.monthlyComparison.growthPercent)} к прошлому мес.
                   </span>
                 </div>
               </div>
 
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#6A6A6A] mb-2">
-                  <span>Активные ученики</span>
-                  <Users className="w-4 h-4 text-[#222222]" />
+              <div
+                className={`rounded-[14px] p-4 ${
+                  isDark ? 'deskbox-acrylic-dark' : 'deskbox-acrylic-light'
+                }`}
+              >
+                <div className={`flex items-center justify-between text-xs font-semibold ${mutedText} mb-1.5`}>
+                  <span>Папки учеников</span>
+                  <Users className={`w-4 h-4 ${isDark ? 'text-[#60CDFF]' : 'text-[#0067C0]'}`} />
                 </div>
-                <div className="text-2xl font-bold text-[#222222] font-mono-num">
+                <div className="text-2xl font-bold font-mono-num">
                   {schoolStats.activeStudentsCount}
                 </div>
-                <div className="mt-2 text-xs text-[#6A6A6A] font-mono-num">
-                  Предоплачено уроков: <strong className="text-[#222222]">{schoolStats.prepaidLessonsTotal}</strong>
+                <div className={`mt-1.5 text-xs font-mono-num ${mutedText}`}>
+                  Абонементов в запасе: <strong>{schoolStats.prepaidLessonsTotal} ур.</strong>
                 </div>
               </div>
 
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#6A6A6A] mb-2">
-                  <span>Загрузка и конверсия</span>
-                  <CalendarCheck className="w-4 h-4 text-[#008A05]" />
+              <div
+                className={`rounded-[14px] p-4 ${
+                  isDark ? 'deskbox-acrylic-dark' : 'deskbox-acrylic-light'
+                }`}
+              >
+                <div className={`flex items-center justify-between text-xs font-semibold ${mutedText} mb-1.5`}>
+                  <span>Загрузка студии</span>
+                  <CalendarCheck className="w-4 h-4 text-[#16A34A]" />
                 </div>
-                <div className="text-2xl font-bold text-[#222222] font-mono-num">
+                <div className="text-2xl font-bold font-mono-num">
                   {schoolStats.studioOccupancyRatePercent}%
                 </div>
-                <div className="mt-2 text-xs text-[#6A6A6A] font-mono-num">
-                  Конверсия заявок: <strong className="text-[#222222]">{schoolStats.conversionRatePercent}%</strong>
+                <div className={`mt-1.5 text-xs font-mono-num ${mutedText}`}>
+                  Конверсия заявок: <strong>{schoolStats.conversionRatePercent}%</strong>
                 </div>
               </div>
             </div>
 
-            {/* Chart + Pending Bookings Split */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Interactive Cashflow SVG Bar Chart */}
-              <div className="lg:col-span-2 bg-white border border-[#DDDDDD] rounded-2xl p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-                  <div>
-                    <h3 className="text-base font-bold text-[#222222]">
-                      Динамика выручки и расходов студии
-                    </h3>
-                    <p className="text-xs text-[#6A6A6A]">
-                      Наведите на столбец месяца для детализации прибыли
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs font-medium">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-[#222222]" />
-                      Выручка
+            {/* Bento Desktop Boxes Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Left 8 Columns: Finance Box + Schedule Box */}
+              <div className="lg:col-span-8 space-y-5">
+                <DeskBoxContainer
+                  id="box-finance-chart"
+                  title="Финансовый монитор студии"
+                  subtitle="Динамика выручки и расходов + структура направлений"
+                  countBadge={finance.monthlySeries.length + ' мес.'}
+                  icon={<Wallet className="w-4 h-4" />}
+                  isDark={isDark}
+                  collapsed={Boolean(collapsedBoxes['box-finance-chart'])}
+                  onToggleCollapse={() => toggleBox('box-finance-chart')}
+                  rightSlot={
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('finance')}
+                      className={`text-xs font-semibold hover:underline cursor-pointer ${
+                        isDark ? 'text-[#60CDFF]' : 'text-[#0067C0]'
+                      }`}
+                    >
+                      Открыть кассу
+                    </button>
+                  }
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-xs">
+                    <span className={mutedText}>
+                      Наведите на столбец для детализации по месяцу
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-[#FF385C]" />
-                      Расходы
-                    </span>
+                    <div className="flex items-center gap-4 font-medium">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className={`w-2.5 h-2.5 rounded-sm ${
+                            isDark ? 'bg-[#60CDFF]' : 'bg-[#0067C0]'
+                          }`}
+                        />
+                        Выручка
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#FF385C]" />
+                        Расходы
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                {finance.monthlySeries.length === 0 ? (
-                  <div className="h-52 flex items-center justify-center text-sm text-[#6A6A6A]">
-                    Добавьте финансовые операции для построения графика
-                  </div>
-                ) : (
-                  <div className="relative">
-                    <div className="h-56 flex items-end justify-between gap-3 pt-6 pb-2 border-b border-[#EBEBEB]">
-                      {finance.monthlySeries.map((pt, idx) => {
-                        const incPct = Math.max(8, Math.round((pt.income / maxChartValue) * 100));
-                        const expPct = Math.max(4, Math.round((pt.expenses / maxChartValue) * 100));
-                        const isHovered = hoveredMonthIdx === idx;
-                        return (
-                          <div
-                            key={pt.monthKey}
-                            onMouseEnter={() => setHoveredMonthIdx(idx)}
-                            onMouseLeave={() => setHoveredMonthIdx(null)}
-                            className="flex-1 h-full flex flex-col items-center justify-end gap-2 relative cursor-pointer"
-                          >
-                            {isHovered && (
-                              <div className="absolute -top-2 z-20 bg-[#222222] text-white text-[11px] px-2.5 py-1.5 rounded-lg shadow-lg whitespace-nowrap font-mono-num">
-                                <div>+{formatCurrency(pt.income)}</div>
-                                <div className="text-[#FF8DA1]">−{formatCurrency(pt.expenses)}</div>
-                                <div className="border-t border-white/20 mt-0.5 pt-0.5 font-bold">
-                                  Итог: {formatCurrency(pt.net)}
-                                </div>
+                  <div className="h-48 flex items-end justify-between gap-3 pt-6 pb-2 border-b border-black/8 dark:border-white/10">
+                    {finance.monthlySeries.map((pt, idx) => {
+                      const incPct = Math.max(8, Math.round((pt.income / maxChartValue) * 100));
+                      const expPct = Math.max(4, Math.round((pt.expenses / maxChartValue) * 100));
+                      const isHovered = hoveredMonthIdx === idx;
+                      return (
+                        <div
+                          key={pt.monthKey}
+                          onMouseEnter={() => setHoveredMonthIdx(idx)}
+                          onMouseLeave={() => setHoveredMonthIdx(null)}
+                          className="flex-1 h-full flex flex-col items-center justify-end gap-2 relative cursor-pointer"
+                        >
+                          {isHovered && (
+                            <div className="absolute -top-2 z-20 bg-[#1F2328] text-white text-[11px] px-2.5 py-1.5 rounded-lg shadow-lg whitespace-nowrap font-mono-num">
+                              <div>+{formatCurrency(pt.income)}</div>
+                              <div className="text-[#FF8DA1]">−{formatCurrency(pt.expenses)}</div>
+                              <div className="border-t border-white/20 mt-0.5 pt-0.5 font-bold">
+                                Итог: {formatCurrency(pt.net)}
                               </div>
-                            )}
-                            <div className="w-full max-w-[56px] h-[82%] flex items-end justify-center gap-1.5">
-                              <div
-                                className={`w-1/2 rounded-t-md transition-all duration-200 ${
-                                  isHovered ? 'bg-black' : 'bg-[#222222]'
-                                }`}
-                                style={{ height: `${incPct}%` }}
-                              />
-                              <div
-                                className={`w-1/2 rounded-t-md transition-all duration-200 ${
-                                  isHovered ? 'bg-[#E00B41]' : 'bg-[#FF385C]'
-                                }`}
-                                style={{ height: `${expPct}%` }}
-                              />
                             </div>
-                            <span className="text-xs font-medium text-[#6A6A6A]">
-                              {pt.label}
-                            </span>
+                          )}
+                          <div className="w-full max-w-[52px] h-[82%] flex items-end justify-center gap-1.5">
+                            <div
+                              className={`w-1/2 rounded-t-md transition-all duration-200 ${
+                                isDark ? 'bg-[#60CDFF]' : 'bg-[#0067C0]'
+                              }`}
+                              style={{ height: `${incPct}%` }}
+                            />
+                            <div
+                              className="w-1/2 rounded-t-md bg-[#FF385C] transition-all duration-200"
+                              style={{ height: `${expPct}%` }}
+                            />
                           </div>
-                        );
-                      })}
-                    </div>
+                          <span className={`text-xs font-medium ${mutedText}`}>
+                            {pt.label}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
-                )}
 
-                {/* Discipline Mix & Studio vs Online Breakdown */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6 pt-5 border-t border-[#EBEBEB]">
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#6A6A6A] mb-3">
-                      Выручка по направлениям
-                    </div>
-                    <div className="space-y-2.5">
+                  {/* Discipline & Format Splits */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-5">
+                    <div className="space-y-2">
                       {(['piano', 'vocal', 'combo', 'consultation'] as DisciplineType[]).map(
                         (disc) => {
                           const val = finance.incomeByDiscipline[disc] || 0;
@@ -846,16 +1113,20 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                           return (
                             <div key={disc} className="text-xs">
                               <div className="flex justify-between mb-1">
-                                <span className="font-medium text-[#222222]">
-                                  {DISCIPLINE_SHORT[disc]}
-                                </span>
-                                <span className="font-mono-num text-[#6A6A6A]">
+                                <span className="font-medium">{DISCIPLINE_SHORT[disc]}</span>
+                                <span className={`font-mono-num ${mutedText}`}>
                                   {formatCurrency(val)} ({pct}%)
                                 </span>
                               </div>
-                              <div className="h-1.5 rounded-full bg-[#EBEBEB] overflow-hidden">
+                              <div
+                                className={`h-1.5 rounded-full overflow-hidden ${
+                                  isDark ? 'bg-white/10' : 'bg-black/8'
+                                }`}
+                              >
                                 <div
-                                  className="h-full rounded-full bg-[#222222]"
+                                  className={`h-full rounded-full ${
+                                    isDark ? 'bg-[#60CDFF]' : 'bg-[#0067C0]'
+                                  }`}
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
@@ -864,171 +1135,327 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                         }
                       )}
                     </div>
-                  </div>
 
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#6A6A6A] mb-3">
-                      Форматы и уровень учеников
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5 mb-3">
-                      <div className="p-3 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]">
-                        <div className="text-[11px] text-[#6A6A6A]">Студия (МСК)</div>
-                        <div className="text-sm font-bold text-[#222222] font-mono-num mt-0.5">
+                    <div className="grid grid-cols-2 gap-2.5 content-start">
+                      <div className={`p-3 rounded-xl border ${secondarySurface}`}>
+                        <div className={`text-[11px] ${mutedText}`}>Студия (МСК)</div>
+                        <div className="text-sm font-bold font-mono-num mt-0.5">
                           {formatCurrency(finance.incomeByFormat.studio)}
                         </div>
                       </div>
-                      <div className="p-3 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]">
-                        <div className="text-[11px] text-[#6A6A6A]">Онлайн</div>
-                        <div className="text-sm font-bold text-[#222222] font-mono-num mt-0.5">
+                      <div className={`p-3 rounded-xl border ${secondarySurface}`}>
+                        <div className={`text-[11px] ${mutedText}`}>Онлайн</div>
+                        <div className="text-sm font-bold font-mono-num mt-0.5">
                           {formatCurrency(finance.incomeByFormat.online)}
                         </div>
                       </div>
-                    </div>
-                    <div className="text-xs text-[#6A6A6A] flex flex-wrap gap-x-3 gap-y-1">
-                      <span>С нуля: <strong className="text-[#222222] font-mono-num">{schoolStats.levelBreakdown.beginner}</strong></span>
-                      <span>Средний: <strong className="text-[#222222] font-mono-num">{schoolStats.levelBreakdown.intermediate}</strong></span>
-                      <span>Профи: <strong className="text-[#222222] font-mono-num">{schoolStats.levelBreakdown.advanced}</strong></span>
-                      <span>Дети: <strong className="text-[#222222] font-mono-num">{schoolStats.levelBreakdown.kid}</strong></span>
+                      <div className={`col-span-2 p-3 rounded-xl border ${secondarySurface} flex items-center justify-between text-xs`}>
+                        <span className={mutedText}>Средний чек транзакции</span>
+                        <strong className="font-mono-num">{formatCurrency(finance.averageCheck)}</strong>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
+                </DeskBoxContainer>
 
-              {/* Airbnb Host Action Queue: Pending Bookings */}
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-6 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-base font-bold text-[#222222]">
-                      Требуют ответа ({pendingBookings.length})
-                    </h3>
+                {/* DeskBox Upcoming Lessons Folder Box */}
+                <DeskBoxContainer
+                  id="box-schedule"
+                  title="Ближайшие уроки и журнал"
+                  subtitle="Подтверждённые и проведённые занятия"
+                  countBadge={lessons.length}
+                  icon={<CalendarCheck className="w-4 h-4" />}
+                  isDark={isDark}
+                  collapsed={Boolean(collapsedBoxes['box-schedule'])}
+                  onToggleCollapse={() => toggleBox('box-schedule')}
+                  rightSlot={
                     <button
                       type="button"
                       onClick={() => setActiveTab('bookings')}
-                      className="text-xs font-semibold text-[#FF385C] hover:underline cursor-pointer"
+                      className={`text-xs font-semibold hover:underline cursor-pointer ${
+                        isDark ? 'text-[#60CDFF]' : 'text-[#0067C0]'
+                      }`}
                     >
-                      Все заявки
+                      Все уроки
                     </button>
-                  </div>
+                  }
+                >
+                  <div className="space-y-2.5">
+                    {lessons.slice(0, 4).map((l) => {
+                      const st = STATUS_STYLE[l.status];
+                      return (
+                        <div
+                          key={l.id}
+                          className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${secondarySurface}`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold truncate">{l.studentName}</span>
+                              <span
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                                  isDark ? st.dark : st.light
+                                }`}
+                              >
+                                {st.label}
+                              </span>
+                            </div>
+                            <div className={`text-[11px] font-mono-num mt-0.5 ${mutedText}`}>
+                              {l.lessonDate} {l.lessonTime || ''} · {DISCIPLINE_SHORT[l.discipline]} · {formatCurrency(l.price || 4500)}
+                            </div>
+                          </div>
 
+                          {l.status !== 'completed' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleCompleteAndPayLesson(l)}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-semibold cursor-pointer"
+                            >
+                              Провести и оплатить
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-semibold text-[#16A34A]">
+                              Зачислено в кассу
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </DeskBoxContainer>
+              </div>
+
+              {/* Right 4 Columns: Inbox Box + DeskBox Todo Box + Quick Notes + Studio Sound Capsule */}
+              <div className="lg:col-span-4 space-y-5">
+                {/* Box: Pending Bookings */}
+                <DeskBoxContainer
+                  id="box-inbox"
+                  title="Входящие заявки"
+                  countBadge={pendingBookings.length}
+                  icon={<FolderOpen className="w-4 h-4" />}
+                  isDark={isDark}
+                  collapsed={Boolean(collapsedBoxes['box-inbox'])}
+                  onToggleCollapse={() => toggleBox('box-inbox')}
+                >
                   {pendingBookings.length === 0 ? (
-                    <div className="py-10 text-center text-sm text-[#6A6A6A]">
-                      Все новые заявки обработаны
+                    <div className={`py-6 text-center text-xs ${mutedText}`}>
+                      Все заявки обработаны
                     </div>
                   ) : (
-                    <div className="space-y-3">
-                      {pendingBookings.slice(0, 4).map((b) => (
+                    <div className="space-y-2.5">
+                      {pendingBookings.slice(0, 3).map((b) => (
                         <div
                           key={b.id}
-                          className="p-4 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] space-y-2.5"
+                          className={`p-3 rounded-xl border space-y-2 ${secondarySurface}`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <div className="text-sm font-bold text-[#222222]">
-                                {b.studentName}
-                              </div>
-                              <div className="text-xs text-[#6A6A6A]">
-                                {DISCIPLINE_SHORT[b.discipline]} ·{' '}
-                                {b.format === 'studio' ? 'Студия' : 'Онлайн'}
+                              <div className="text-xs font-bold">{b.studentName}</div>
+                              <div className={`text-[11px] ${mutedText}`}>
+                                {DISCIPLINE_SHORT[b.discipline]} · {b.format === 'studio' ? 'Студия' : 'Онлайн'}
                               </div>
                             </div>
-                            <span className="text-xs font-mono-num font-bold text-[#222222]">
+                            <span className="text-xs font-mono-num font-bold">
                               {formatCurrency(b.amount || 4500)}
                             </span>
                           </div>
-
                           {b.preferredTime && (
-                            <div className="text-xs text-[#484848] flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-[#6A6A6A] shrink-0" />
-                              <span>{b.preferredTime}</span>
+                            <div className={`text-[11px] flex items-center gap-1 ${mutedText}`}>
+                              <Clock className="w-3 h-3 shrink-0" />
+                              <span className="truncate">{b.preferredTime}</span>
                             </div>
                           )}
-
-                          <div className="flex items-center gap-2 pt-1">
+                          <div className="flex items-center gap-1.5 pt-0.5">
                             <button
                               type="button"
                               onClick={() => handleUpdateBooking(b, 'confirmed')}
-                              className="flex-1 py-2 px-3 rounded-lg bg-[#222222] hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer"
+                              className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer ${accentBtn}`}
                             >
                               Подтвердить
                             </button>
                             <button
                               type="button"
                               onClick={() => handleUpdateBooking(b, 'cancelled')}
-                              className="py-2 px-3 rounded-lg bg-white border border-[#DDDDDD] hover:border-[#C13515] text-xs font-semibold text-[#6A6A6A] hover:text-[#C13515] transition-colors cursor-pointer"
+                              className={`py-1.5 px-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                                isDark
+                                  ? 'border-white/15 hover:border-rose-400 text-white/70'
+                                  : 'border-black/12 hover:border-rose-500 text-[#57606A]'
+                              }`}
                             >
-                              Отклонить
+                              Откл.
                             </button>
                           </div>
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
+                </DeskBoxContainer>
 
-                <div className="mt-5 pt-4 border-t border-[#EBEBEB] flex items-center justify-between text-xs text-[#6A6A6A]">
-                  <span>Средний чек</span>
-                  <span className="font-mono-num font-bold text-[#222222]">
-                    {formatCurrency(finance.averageCheck)}
-                  </span>
-                </div>
+                {/* Box: DeskBox Signature Todo + Quick Note Widget */}
+                <DeskBoxContainer
+                  id="box-todo"
+                  title="Задачи и быстрые заметки"
+                  countBadge={todos.filter((t) => !t.done).length}
+                  icon={<ListTodo className="w-4 h-4" />}
+                  isDark={isDark}
+                  collapsed={Boolean(collapsedBoxes['box-todo'])}
+                  onToggleCollapse={() => toggleBox('box-todo')}
+                >
+                  <form onSubmit={handleAddTodo} className="flex gap-1.5 mb-3">
+                    <input
+                      type="text"
+                      value={newTodoText}
+                      onChange={(e) => setNewTodoText(e.target.value)}
+                      placeholder="Добавить задачу студии..."
+                      className={`flex-1 px-2.5 py-1.5 rounded-lg border text-xs focus:outline-none ${inputSurface}`}
+                    />
+                    <button
+                      type="submit"
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
+                      aria-label="Добавить задачу"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+
+                  <div className="space-y-1.5 mb-4">
+                    {todos.map((td) => (
+                      <div
+                        key={td.id}
+                        className="flex items-center justify-between gap-2 text-xs py-1"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTodos((prev) =>
+                              prev.map((x) =>
+                                x.id === td.id ? { ...x, done: !x.done } : x
+                              )
+                            )
+                          }
+                          className="flex items-center gap-2 text-left min-w-0 cursor-pointer"
+                        >
+                          {td.done ? (
+                            <CheckSquare className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                          ) : (
+                            <Square className={`w-3.5 h-3.5 shrink-0 ${mutedText}`} />
+                          )}
+                          <span
+                            className={`truncate ${
+                              td.done ? `line-through ${mutedText}` : ''
+                            }`}
+                          >
+                            {td.text}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTodos((prev) => prev.filter((x) => x.id !== td.id))
+                          }
+                          className={`p-1 hover:text-rose-500 cursor-pointer ${mutedText}`}
+                          aria-label="Удалить задачу"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div>
+                    <label className={`block text-[10px] font-bold uppercase tracking-wider mb-1 ${mutedText}`}>
+                      Стикер-заметка (Quick Capture)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={quickNote}
+                      onChange={(e) => setQuickNote(e.target.value)}
+                      className={`w-full px-2.5 py-2 rounded-lg border text-xs resize-none focus:outline-none ${inputSurface}`}
+                    />
+                  </div>
+                </DeskBoxContainer>
+
+                {/* Box: DeskBox Studio Tuning / Audio Widget */}
+                <DeskBoxContainer
+                  id="box-sound"
+                  title="Камертон и распевка"
+                  subtitle="Быстрая настройка перед уроком"
+                  icon={<Music2 className="w-4 h-4" />}
+                  isDark={isDark}
+                  collapsed={Boolean(collapsedBoxes['box-sound'])}
+                  onToggleCollapse={() => toggleBox('box-sound')}
+                >
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { id: 'E4', label: 'Ми (E4 · 329.6 Гц)' },
+                      { id: 'A4', label: 'Ля (A4 · 440 Гц)' },
+                      { id: 'C4', label: 'До (C4 · 261.6 Гц)' },
+                      { id: 'arp', label: 'Арпеджио студии' },
+                    ].map((btn) => (
+                      <button
+                        key={btn.id}
+                        type="button"
+                        onClick={() => handlePlayTone(btn.id)}
+                        className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
+                          playingTone === btn.id
+                            ? isDark
+                              ? 'bg-[#60CDFF]/25 border-[#60CDFF] text-[#60CDFF]'
+                              : 'bg-[#0067C0]/15 border-[#0067C0] text-[#0067C0]'
+                            : secondarySurface
+                        }`}
+                      >
+                        <Volume2 className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{btn.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </DeskBoxContainer>
               </div>
             </div>
           </div>
         )}
 
-        {/* TAB 2: BOOKINGS & LESSONS SCHEDULE */}
+        {/* VIEW 2: BOOKINGS & LESSONS BOX */}
         {activeTab === 'bookings' && (
-          <div className="space-y-6">
-            {/* Search & Status Filters */}
-            <div className="bg-white border border-[#DDDDDD] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-2 overflow-x-auto">
-                {(
-                  [
-                    { id: 'all', label: 'Все заявки' },
-                    { id: 'pending', label: 'Ожидают' },
-                    { id: 'confirmed', label: 'Подтверждены' },
-                    { id: 'completed', label: 'Проведены' },
-                    { id: 'cancelled', label: 'Отменены' },
-                  ] as const
-                ).map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setBookingFilter(st.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border ${
-                      bookingFilter === st.id
-                        ? 'bg-[#222222] text-white border-[#222222]'
-                        : 'bg-white text-[#6A6A6A] border-[#DDDDDD] hover:border-[#222222]'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative w-full md:w-72">
-                <Search className="w-4 h-4 text-[#6A6A6A] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Поиск по имени или контакту..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DDDDDD] text-xs focus:outline-none focus:border-[#222222]"
-                />
-              </div>
-            </div>
-
-            {/* Bookings List */}
-            <div className="bg-white border border-[#DDDDDD] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#EBEBEB] flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#222222]">
-                  Журнал входящих заявок ({filteredBookings.length})
-                </h3>
-              </div>
-              <div className="divide-y divide-[#EBEBEB]">
+          <div className="space-y-5">
+            <DeskBoxContainer
+              id="box-bookings-list"
+              title="Журнал входящих заявок"
+              countBadge={filteredBookings.length}
+              icon={<FolderOpen className="w-4 h-4" />}
+              isDark={isDark}
+              collapsed={Boolean(collapsedBoxes['box-bookings-list'])}
+              onToggleCollapse={() => toggleBox('box-bookings-list')}
+              rightSlot={
+                <div className="flex items-center gap-1.5 overflow-x-auto">
+                  {(
+                    [
+                      { id: 'all', label: 'Все' },
+                      { id: 'pending', label: 'Ожидают' },
+                      { id: 'confirmed', label: 'Подтв.' },
+                      { id: 'completed', label: 'Провед.' },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setBookingFilter(st.id)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                        bookingFilter === st.id
+                          ? accentBtn
+                          : isDark
+                            ? 'bg-white/8 text-white/75'
+                            : 'bg-black/5 text-[#57606A]'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              <div className="space-y-2.5">
                 {filteredBookings.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-[#6A6A6A]">
-                    Заявок по выбранному фильтру пока нет
+                  <div className={`py-8 text-center text-xs ${mutedText}`}>
+                    Заявок по текущему фильтру не найдено
                   </div>
                 ) : (
                   filteredBookings.map((b) => {
@@ -1036,30 +1463,30 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                     return (
                       <div
                         key={b.id}
-                        className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#FAFAFA]"
+                        className={`p-4 rounded-xl border flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${secondarySurface}`}
                       >
                         <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="text-sm font-bold text-[#222222]">
-                              {b.studentName}
-                            </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-bold">{b.studentName}</span>
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${st.badge}`}
+                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
+                                isDark ? st.dark : st.light
+                              }`}
                             >
                               {st.label}
                             </span>
-                            <span className="text-xs font-mono-num font-semibold text-[#222222]">
+                            <span className="text-xs font-mono-num font-bold">
                               {formatCurrency(b.amount || 4500)}
                             </span>
                           </div>
-                          <div className="text-xs text-[#6A6A6A]">
-                            {DISCIPLINE_LABELS[b.discipline]} ·{' '}
-                            {b.format === 'studio' ? 'Студия (МСК)' : 'Онлайн'} ·{' '}
-                            <strong className="text-[#222222]">{b.contactValue}</strong> (
-                            {b.contactMethod})
+                          <div className={`text-xs ${mutedText}`}>
+                            {DISCIPLINE_LABELS[b.discipline]} · {b.format === 'studio' ? 'Студия' : 'Онлайн'} ·{' '}
+                            <strong className={isDark ? 'text-white' : 'text-[#1F2328]'}>
+                              {b.contactValue}
+                            </strong>
                           </div>
                           {(b.preferredTime || b.notes) && (
-                            <p className="text-xs text-[#484848]">
+                            <p className={`text-xs ${mutedText}`}>
                               {b.preferredTime ? `Время: ${b.preferredTime}. ` : ''}
                               {b.notes || ''}
                             </p>
@@ -1072,7 +1499,7 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                               href={`https://t.me/${b.contactValue.replace('@', '')}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#DDDDDD] hover:border-[#222222] text-xs font-semibold text-[#222222]"
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${secondarySurface}`}
                             >
                               <span>Telegram</span>
                               <ExternalLink className="w-3 h-3" />
@@ -1082,7 +1509,7 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                             <button
                               type="button"
                               onClick={() => handleUpdateBooking(b, 'confirmed')}
-                              className="px-3 py-1.5 rounded-lg bg-[#222222] hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
                             >
                               Подтвердить + Урок
                             </button>
@@ -1091,16 +1518,16 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                             <button
                               type="button"
                               onClick={() => handleUpdateBooking(b, 'completed')}
-                              className="px-3 py-1.5 rounded-lg bg-[#008A05] text-white text-xs font-semibold cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold cursor-pointer"
                             >
-                              Отметить проведённым
+                              Завершить
                             </button>
                           )}
                           {b.status !== 'cancelled' && b.status !== 'completed' && (
                             <button
                               type="button"
                               onClick={() => handleUpdateBooking(b, 'cancelled')}
-                              className="p-1.5 rounded-lg border border-[#DDDDDD] hover:border-[#C13515] text-[#6A6A6A] hover:text-[#C13515] cursor-pointer"
+                              className={`p-1.5 rounded-lg border cursor-pointer ${secondarySurface}`}
                               title="Отменить"
                             >
                               <XCircle className="w-4 h-4" />
@@ -1109,8 +1536,8 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDeleteBooking(b.id)}
-                            className="p-1.5 rounded-lg border border-[#DDDDDD] hover:border-[#C13515] text-[#6A6A6A] hover:text-[#C13515] cursor-pointer"
-                            title="Удалить заявку"
+                            className={`p-1.5 rounded-lg border hover:text-rose-500 cursor-pointer ${secondarySurface}`}
+                            title="Удалить"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1120,60 +1547,56 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                   })
                 )}
               </div>
-            </div>
+            </DeskBoxContainer>
 
-            {/* Scheduled Lessons & Homework Log */}
-            <div className="bg-white border border-[#DDDDDD] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#EBEBEB] flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-[#222222]">
-                    Расписание уроков и домашние задания ({lessons.length})
-                  </h3>
-                  <p className="text-xs text-[#6A6A6A]">
-                    Отмечайте проведение занятия — оплата автоматически отразится в финансовой кассе
-                  </p>
-                </div>
-              </div>
-
-              <div className="divide-y divide-[#EBEBEB]">
+            <DeskBoxContainer
+              id="box-lessons-log"
+              title="Уроки и домашние задания"
+              subtitle="Отмечайте проведение урока для автоматической проводки оплаты"
+              countBadge={lessons.length}
+              icon={<BookOpen className="w-4 h-4" />}
+              isDark={isDark}
+              collapsed={Boolean(collapsedBoxes['box-lessons-log'])}
+              onToggleCollapse={() => toggleBox('box-lessons-log')}
+            >
+              <div className="space-y-3">
                 {lessons.map((lesson) => {
                   const st = STATUS_STYLE[lesson.status];
                   const isEditing = editingLessonId === lesson.id;
                   return (
-                    <div key={lesson.id} className="p-5 space-y-3">
+                    <div
+                      key={lesson.id}
+                      className={`p-4 rounded-xl border space-y-2.5 ${secondarySurface}`}
+                    >
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="text-sm font-bold text-[#222222]">
-                              {lesson.studentName}
-                            </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-bold">{lesson.studentName}</span>
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${st.badge}`}
+                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
+                                isDark ? st.dark : st.light
+                              }`}
                             >
                               {st.label}
                             </span>
-                            <span className="text-xs font-mono-num text-[#6A6A6A]">
-                              {lesson.lessonDate} {lesson.lessonTime || ''} ·{' '}
-                              {lesson.durationMinutes} мин
+                            <span className={`text-xs font-mono-num ${mutedText}`}>
+                              {lesson.lessonDate} {lesson.lessonTime || ''} · {lesson.durationMinutes} мин
                             </span>
                             <span
                               className={`text-xs font-semibold ${
-                                lesson.isPaid ? 'text-[#008A05]' : 'text-[#B45309]'
+                                lesson.isPaid ? 'text-[#16A34A]' : 'text-amber-600'
                               }`}
                             >
                               {lesson.isPaid
                                 ? `Оплачено (${formatCurrency(lesson.price || 4500)})`
-                                : `Ожидает оплаты (${formatCurrency(lesson.price || 4500)})`}
+                                : `К оплате (${formatCurrency(lesson.price || 4500)})`}
                             </span>
                           </div>
                           {!isEditing && (lesson.homework || lesson.teacherNotes) && (
-                            <div className="text-xs text-[#484848] flex items-start gap-1.5 pt-1">
-                              <BookOpen className="w-3.5 h-3.5 text-[#FF385C] shrink-0 mt-0.5" />
-                              <span>
-                                {lesson.homework || ''}
-                                {lesson.homework && lesson.teacherNotes ? ' · ' : ''}
-                                {lesson.teacherNotes || ''}
-                              </span>
+                            <div className={`text-xs ${mutedText}`}>
+                              {lesson.homework || ''}
+                              {lesson.homework && lesson.teacherNotes ? ' · ' : ''}
+                              {lesson.teacherNotes || ''}
                             </div>
                           )}
                         </div>
@@ -1183,10 +1606,10 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                             <button
                               type="button"
                               onClick={() => handleCompleteAndPayLesson(lesson)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#008A05] hover:bg-[#007304] text-white text-xs font-semibold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold cursor-pointer"
                             >
                               <Check className="w-3.5 h-3.5" />
-                              <span>Провести и зачислить оплату</span>
+                              <span>Провести и оплатить</span>
                             </button>
                           )}
                           <button
@@ -1200,9 +1623,9 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                                 setLessonNotesDraft(lesson.teacherNotes || '');
                               }
                             }}
-                            className="px-3 py-1.5 rounded-lg border border-[#DDDDDD] hover:border-[#222222] text-xs font-semibold text-[#222222] cursor-pointer"
+                            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${secondarySurface}`}
                           >
-                            {isEditing ? 'Отмена' : 'Заметки / ДЗ'}
+                            {isEditing ? 'Отмена' : 'ДЗ / Заметки'}
                           </button>
                           <button
                             type="button"
@@ -1214,7 +1637,7 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                                 setLessons((prev) => prev.filter((l) => l.id !== lesson.id));
                               }
                             }}
-                            className="p-1.5 rounded-lg border border-[#DDDDDD] hover:border-[#C13515] text-[#6A6A6A] hover:text-[#C13515] cursor-pointer"
+                            className={`p-1.5 rounded-lg border hover:text-rose-500 cursor-pointer ${secondarySurface}`}
                             title="Удалить урок"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1223,39 +1646,29 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                       </div>
 
                       {isEditing && lesson.id && (
-                        <div className="p-4 rounded-xl bg-[#F7F7F7] border border-[#DDDDDD] grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-[#222222] mb-1">
-                              Домашнее задание
-                            </label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-black/8 dark:border-white/10">
+                          <input
+                            type="text"
+                            value={lessonHomeworkDraft}
+                            onChange={(e) => setLessonHomeworkDraft(e.target.value)}
+                            placeholder="Домашнее задание..."
+                            className={`px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                          />
+                          <div className="flex gap-2">
                             <input
                               type="text"
-                              value={lessonHomeworkDraft}
-                              onChange={(e) => setLessonHomeworkDraft(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-[#B0B0B0] bg-white text-xs"
-                              placeholder="Произведение, такты, упражнения..."
+                              value={lessonNotesDraft}
+                              onChange={(e) => setLessonNotesDraft(e.target.value)}
+                              placeholder="Заметка педагога..."
+                              className={`flex-1 px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
                             />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-bold text-[#222222] mb-1">
-                              Заметка педагога
-                            </label>
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                value={lessonNotesDraft}
-                                onChange={(e) => setLessonNotesDraft(e.target.value)}
-                                className="flex-1 px-3 py-2 rounded-lg border border-[#B0B0B0] bg-white text-xs"
-                                placeholder="Динамика, посадка, тембр..."
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleSaveLessonNotes(lesson.id!)}
-                                className="px-4 py-2 rounded-lg bg-[#222222] text-white text-xs font-semibold cursor-pointer"
-                              >
-                                Сохранить
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveLessonNotes(lesson.id!)}
+                              className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
+                            >
+                              Сохранить
+                            </button>
                           </div>
                         </div>
                       )}
@@ -1263,147 +1676,89 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                   );
                 })}
               </div>
-            </div>
+            </DeskBoxContainer>
           </div>
         )}
 
-        {/* TAB 3: STUDENTS CRM */}
+        {/* VIEW 3: STUDENTS CRM FOLDER BOX */}
         {activeTab === 'students' && (
-          <div className="space-y-6">
-            <div className="bg-white border border-[#DDDDDD] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-[#6A6A6A] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Поиск ученика по имени, телефону или Telegram..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DDDDDD] text-xs focus:outline-none focus:border-[#222222]"
-                />
-              </div>
-
+          <DeskBoxContainer
+            id="box-students"
+            title="Карточки учеников и абонементы"
+            subtitle="Управляйте балансом предоплаченных занятий в один клик"
+            countBadge={filteredStudents.length}
+            icon={<Users className="w-4 h-4" />}
+            isDark={isDark}
+            collapsed={Boolean(collapsedBoxes['box-students'])}
+            onToggleCollapse={() => toggleBox('box-students')}
+            rightSlot={
               <button
                 type="button"
-                onClick={() => setShowStudentForm((prev) => !prev)}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                onClick={() => setShowStudentForm((p) => !p)}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
               >
-                <Plus className="w-4 h-4" />
-                <span>Добавить ученика</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Ученик</span>
               </button>
-            </div>
-
+            }
+          >
             {showStudentForm && (
               <form
                 onSubmit={handleCreateStudent}
-                className="bg-white border border-[#DDDDDD] rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+                className={`p-4 rounded-xl border mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 ${secondarySurface}`}
               >
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Имя и фамилия *
-                  </label>
+                <input
+                  type="text"
+                  required
+                  value={newStudent.fullName}
+                  onChange={(e) =>
+                    setNewStudent({ ...newStudent, fullName: e.target.value })
+                  }
+                  placeholder="Имя и фамилия *"
+                  className={`px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                />
+                <input
+                  type="text"
+                  value={newStudent.telegram}
+                  onChange={(e) =>
+                    setNewStudent({ ...newStudent, telegram: e.target.value })
+                  }
+                  placeholder="Telegram (@username)"
+                  className={`px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                />
+                <select
+                  value={newStudent.preferredDiscipline}
+                  onChange={(e) =>
+                    setNewStudent({
+                      ...newStudent,
+                      preferredDiscipline: e.target.value as DisciplineType,
+                    })
+                  }
+                  className={`px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                >
+                  <option value="piano">Фортепиано</option>
+                  <option value="vocal">Вокал</option>
+                  <option value="combo">Вокал + Рояль</option>
+                  <option value="consultation">Консультация</option>
+                </select>
+                <div className="flex gap-2">
                   <input
-                    type="text"
-                    required
-                    value={newStudent.fullName}
-                    onChange={(e) =>
-                      setNewStudent({ ...newStudent, fullName: e.target.value })
-                    }
-                    placeholder="Иван Петров"
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Telegram
-                  </label>
-                  <input
-                    type="text"
-                    value={newStudent.telegram}
-                    onChange={(e) =>
-                      setNewStudent({ ...newStudent, telegram: e.target.value })
-                    }
-                    placeholder="@username"
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Направление
-                  </label>
-                  <select
-                    value={newStudent.preferredDiscipline}
+                    type="number"
+                    value={newStudent.balanceLessons}
                     onChange={(e) =>
                       setNewStudent({
                         ...newStudent,
-                        preferredDiscipline: e.target.value as DisciplineType,
+                        balanceLessons: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs bg-white"
-                  >
-                    <option value="piano">Фортепиано</option>
-                    <option value="vocal">Вокал</option>
-                    <option value="combo">Вокал + Рояль</option>
-                    <option value="consultation">Консультация</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Уровень и абонемент
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={newStudent.level}
-                      onChange={(e) =>
-                        setNewStudent({
-                          ...newStudent,
-                          level: e.target.value as SkillLevelType,
-                        })
-                      }
-                      className="px-2 py-2 rounded-xl border border-[#B0B0B0] text-xs bg-white"
-                    >
-                      <option value="beginner">С нуля</option>
-                      <option value="intermediate">Средний</option>
-                      <option value="advanced">Профи</option>
-                      <option value="kid">Ребенок</option>
-                    </select>
-                    <input
-                      type="number"
-                      value={newStudent.balanceLessons}
-                      onChange={(e) =>
-                        setNewStudent({
-                          ...newStudent,
-                          balanceLessons: Number(e.target.value),
-                        })
-                      }
-                      className="px-2 py-2 rounded-xl border border-[#B0B0B0] text-xs font-mono-num"
-                      placeholder="Уроков"
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2 lg:col-span-3">
-                  <input
-                    type="text"
-                    value={newStudent.notes}
-                    onChange={(e) =>
-                      setNewStudent({ ...newStudent, notes: e.target.value })
-                    }
-                    placeholder="Репертуар, цели и особенности..."
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs"
+                    className={`w-20 px-2.5 py-2 rounded-lg border text-xs font-mono-num ${inputSurface}`}
+                    placeholder="Уроков"
                   />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowStudentForm(false)}
-                    className="px-4 py-2 rounded-xl border border-[#DDDDDD] text-xs font-semibold cursor-pointer"
-                  >
-                    Отмена
-                  </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#222222] text-white text-xs font-semibold cursor-pointer"
+                    className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
                   >
-                    Создать профиль
+                    Создать
                   </button>
                 </div>
               </form>
@@ -1415,42 +1770,35 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                 return (
                   <div
                     key={st.id}
-                    className="bg-white border border-[#DDDDDD] rounded-2xl p-5 flex flex-col justify-between space-y-4"
+                    className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 ${secondarySurface}`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h4 className="text-base font-bold text-[#222222]">
-                            {st.fullName}
-                          </h4>
-                          <div className="text-xs text-[#6A6A6A] mt-0.5">
-                            {DISCIPLINE_SHORT[st.preferredDiscipline]} ·{' '}
-                            {LEVEL_SHORT[st.level]} ·{' '}
+                          <h4 className="text-sm font-bold">{st.fullName}</h4>
+                          <div className={`text-[11px] mt-0.5 ${mutedText}`}>
+                            {DISCIPLINE_SHORT[st.preferredDiscipline]} · {LEVEL_SHORT[st.level]} ·{' '}
                             {st.preferredFormat === 'studio' ? 'Студия' : 'Онлайн'}
                           </div>
                         </div>
-                        <span className="text-xs font-mono-num font-bold text-[#222222]">
+                        <span className="text-xs font-mono-num font-bold">
                           {formatCurrency(st.lessonRate || 4500)}
                         </span>
                       </div>
 
-                      <div className="mt-3 text-xs text-[#484848] space-y-1">
+                      <div className={`mt-2.5 text-xs space-y-0.5 ${mutedText}`}>
                         {st.telegram && <div>Telegram: {st.telegram}</div>}
                         {st.phone && <div>Телефон: {st.phone}</div>}
-                        {st.notes && (
-                          <p className="text-[#6A6A6A] pt-1 leading-relaxed">
-                            {st.notes}
-                          </p>
-                        )}
+                        {st.notes && <p className="pt-1 leading-relaxed">{st.notes}</p>}
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#EBEBEB] flex items-center justify-between gap-2">
+                    <div className="pt-2.5 border-t border-black/8 dark:border-white/10 flex items-center justify-between">
                       <div>
-                        <div className="text-[11px] text-[#6A6A6A]">Баланс уроков</div>
+                        <div className={`text-[10px] ${mutedText}`}>Баланс уроков</div>
                         <div
                           className={`text-sm font-bold font-mono-num ${
-                            balance <= 0 ? 'text-[#C13515]' : 'text-[#008A05]'
+                            balance <= 0 ? 'text-[#DC2626]' : 'text-[#16A34A]'
                           }`}
                         >
                           {balance} ур.
@@ -1460,16 +1808,14 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAdjustStudentBalance(st, -1)}
-                          className="w-8 h-8 rounded-lg border border-[#DDDDDD] hover:border-[#222222] text-sm font-bold text-[#222222] cursor-pointer"
-                          title="Списать 1 занятие"
+                          className={`w-7 h-7 rounded-lg border text-xs font-bold cursor-pointer ${secondarySurface}`}
                         >
                           −1
                         </button>
                         <button
                           type="button"
                           onClick={() => handleAdjustStudentBalance(st, 1)}
-                          className="w-8 h-8 rounded-lg border border-[#DDDDDD] hover:border-[#222222] text-sm font-bold text-[#222222] cursor-pointer"
-                          title="Добавить 1 занятие"
+                          className={`w-7 h-7 rounded-lg border text-xs font-bold cursor-pointer ${secondarySurface}`}
                         >
                           +1
                         </button>
@@ -1483,8 +1829,7 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                               setStudents((prev) => prev.filter((x) => x.id !== st.id));
                             }
                           }}
-                          className="w-8 h-8 rounded-lg border border-[#DDDDDD] hover:border-[#C13515] text-[#6A6A6A] hover:text-[#C13515] flex items-center justify-center cursor-pointer"
-                          title="Удалить профиль"
+                          className={`w-7 h-7 rounded-lg border flex items-center justify-center hover:text-rose-500 cursor-pointer ${secondarySurface}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1494,233 +1839,171 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                 );
               })}
             </div>
-          </div>
+          </DeskBoxContainer>
         )}
 
-        {/* TAB 4: FINANCE & CASHFLOW LEDGER */}
+        {/* VIEW 4: FINANCE LEDGER BOX */}
         {activeTab === 'finance' && (
-          <div className="space-y-6">
-            {/* Top Finance Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5">
-                <div className="text-xs font-semibold text-[#6A6A6A]">
-                  Всего поступлений
-                </div>
-                <div className="text-2xl font-bold text-[#008A05] font-mono-num mt-1">
-                  +{formatCurrency(finance.totalIncome)}
-                </div>
-              </div>
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5">
-                <div className="text-xs font-semibold text-[#6A6A6A]">
-                  Расходы на студию и рекламу
-                </div>
-                <div className="text-2xl font-bold text-[#C13515] font-mono-num mt-1">
-                  −{formatCurrency(finance.totalExpenses)}
-                </div>
-              </div>
-              <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5">
-                <div className="text-xs font-semibold text-[#6A6A6A]">
-                  Чистый результат (EBITDA)
-                </div>
-                <div className="text-2xl font-bold text-[#222222] font-mono-num mt-1">
-                  {formatCurrency(finance.netProfit)}
-                </div>
-              </div>
-            </div>
-
-            {/* Action Bar */}
-            <div className="bg-white border border-[#DDDDDD] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                {(
-                  [
-                    { id: 'all', label: 'Все операции' },
-                    { id: 'income', label: 'Доходы' },
-                    { id: 'expense', label: 'Расходы' },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setTxTypeFilter(f.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
-                      txTypeFilter === f.id
-                        ? 'bg-[#222222] text-white border-[#222222]'
-                        : 'bg-white text-[#6A6A6A] border-[#DDDDDD]'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
+          <DeskBoxContainer
+            id="box-ledger"
+            title="Касса и журнал операций"
+            subtitle={`Доходы: +${formatCurrency(finance.totalIncome)} · Расходы: −${formatCurrency(finance.totalExpenses)} · Итог: ${formatCurrency(finance.netProfit)}`}
+            countBadge={filteredTransactions.length}
+            icon={<Wallet className="w-4 h-4" />}
+            isDark={isDark}
+            collapsed={Boolean(collapsedBoxes['box-ledger'])}
+            onToggleCollapse={() => toggleBox('box-ledger')}
+            rightSlot={
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleDownloadCsv}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DDDDDD] hover:border-[#222222] text-xs font-semibold text-[#222222] cursor-pointer"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${secondarySurface}`}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Экспорт CSV</span>
+                  <span className="hidden sm:inline">CSV</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowTxForm((p) => !p)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-semibold cursor-pointer"
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Добавить операцию</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Операция</span>
                 </button>
               </div>
+            }
+          >
+            <div className="flex items-center gap-2 mb-4">
+              {(
+                [
+                  { id: 'all', label: 'Все' },
+                  { id: 'income', label: 'Доходы' },
+                  { id: 'expense', label: 'Расходы' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setTxTypeFilter(f.id)}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                    txTypeFilter === f.id
+                      ? accentBtn
+                      : isDark
+                        ? 'bg-white/8 text-white/75'
+                        : 'bg-black/5 text-[#57606A]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
 
             {showTxForm && (
               <form
                 onSubmit={handleCreateTransaction}
-                className="bg-white border border-[#DDDDDD] rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+                className={`p-4 rounded-xl border mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 ${secondarySurface}`}
               >
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Тип операции
-                  </label>
-                  <select
-                    value={newTx.type}
-                    onChange={(e) =>
-                      setNewTx({
-                        ...newTx,
-                        type: e.target.value as 'income' | 'expense',
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs bg-white"
-                  >
-                    <option value="income">Доход (поступление)</option>
-                    <option value="expense">Расход (затраты)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Категория
-                  </label>
-                  <select
-                    value={newTx.category}
-                    onChange={(e) =>
-                      setNewTx({
-                        ...newTx,
-                        category: e.target.value as TransactionCategory,
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs bg-white"
-                  >
-                    {Object.entries(CATEGORY_LABELS).map(([k, lbl]) => (
-                      <option key={k} value={k}>
-                        {lbl}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Сумма (₽) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    value={newTx.amount}
-                    onChange={(e) =>
-                      setNewTx({ ...newTx, amount: Number(e.target.value) })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Дата
-                  </label>
-                  <input
-                    type="date"
-                    value={newTx.date}
-                    onChange={(e) => setNewTx({ ...newTx, date: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Ученик / Контрагент
-                  </label>
-                  <input
-                    type="text"
-                    value={newTx.studentName}
-                    onChange={(e) =>
-                      setNewTx({ ...newTx, studentName: e.target.value })
-                    }
-                    placeholder="Необязательно"
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-[#222222] mb-1">
-                    Назначение платежа *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newTx.description}
-                    onChange={(e) =>
-                      setNewTx({ ...newTx, description: e.target.value })
-                    }
-                    placeholder="Например: Абонемент на 8 занятий фортепиано"
-                    className="w-full px-3 py-2 rounded-xl border border-[#B0B0B0] text-xs"
-                  />
-                </div>
-                <div className="flex items-end justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowTxForm(false)}
-                    className="px-4 py-2 rounded-xl border border-[#DDDDDD] text-xs font-semibold cursor-pointer"
-                  >
-                    Отмена
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#222222] text-white text-xs font-semibold cursor-pointer"
-                  >
-                    Провести
-                  </button>
-                </div>
+                <select
+                  value={newTx.type}
+                  onChange={(e) =>
+                    setNewTx({ ...newTx, type: e.target.value as 'income' | 'expense' })
+                  }
+                  className={`px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                >
+                  <option value="income">Доход</option>
+                  <option value="expense">Расход</option>
+                </select>
+                <select
+                  value={newTx.category}
+                  onChange={(e) =>
+                    setNewTx({
+                      ...newTx,
+                      category: e.target.value as TransactionCategory,
+                    })
+                  }
+                  className={`px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                >
+                  {Object.entries(CATEGORY_LABELS).map(([k, lbl]) => (
+                    <option key={k} value={k}>
+                      {lbl}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  value={newTx.amount}
+                  onChange={(e) => setNewTx({ ...newTx, amount: Number(e.target.value) })}
+                  className={`px-3 py-2 rounded-lg border text-xs font-mono-num ${inputSurface}`}
+                  placeholder="Сумма ₽"
+                />
+                <input
+                  type="date"
+                  value={newTx.date}
+                  onChange={(e) => setNewTx({ ...newTx, date: e.target.value })}
+                  className={`px-3 py-2 rounded-lg border text-xs font-mono-num ${inputSurface}`}
+                />
+                <input
+                  type="text"
+                  value={newTx.studentName}
+                  onChange={(e) => setNewTx({ ...newTx, studentName: e.target.value })}
+                  placeholder="Ученик / контрагент"
+                  className={`px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                />
+                <input
+                  type="text"
+                  required
+                  value={newTx.description}
+                  onChange={(e) => setNewTx({ ...newTx, description: e.target.value })}
+                  placeholder="Назначение платежа *"
+                  className={`sm:col-span-2 px-3 py-2 rounded-lg border text-xs ${inputSurface}`}
+                />
+                <button
+                  type="submit"
+                  className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer ${accentBtn}`}
+                >
+                  Провести
+                </button>
               </form>
             )}
 
-            {/* Ledger Table */}
-            <div className="bg-white border border-[#DDDDDD] rounded-2xl overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[680px]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
-                  <tr className="border-b border-[#EBEBEB] text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A]">
-                    <th className="py-3.5 px-5">Дата</th>
-                    <th className="py-3.5 px-4">Категория</th>
-                    <th className="py-3.5 px-4">Описание / Ученик</th>
-                    <th className="py-3.5 px-4">Формат</th>
-                    <th className="py-3.5 px-5 text-right">Сумма</th>
-                    <th className="py-3.5 px-4 text-right"></th>
+                  <tr
+                    className={`border-b text-[11px] font-bold uppercase tracking-wider ${
+                      isDark ? 'border-white/10 text-white/60' : 'border-black/8 text-[#57606A]'
+                    }`}
+                  >
+                    <th className="py-2.5 px-3">Дата</th>
+                    <th className="py-2.5 px-3">Категория</th>
+                    <th className="py-2.5 px-3">Описание / Ученик</th>
+                    <th className="py-2.5 px-3">Формат</th>
+                    <th className="py-2.5 px-3 text-right">Сумма</th>
+                    <th className="py-2.5 px-2"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EBEBEB] text-xs">
+                <tbody className="divide-y divide-black/6 dark:divide-white/8 text-xs">
                   {filteredTransactions.map((t) => (
-                    <tr key={t.id} className="hover:bg-[#FAFAFA]">
-                      <td className="py-3.5 px-5 font-mono-num text-[#6A6A6A] whitespace-nowrap">
+                    <tr
+                      key={t.id}
+                      className={isDark ? 'hover:bg-white/4' : 'hover:bg-black/3'}
+                    >
+                      <td className={`py-2.5 px-3 font-mono-num whitespace-nowrap ${mutedText}`}>
                         {t.date}
                       </td>
-                      <td className="py-3.5 px-4 font-semibold text-[#222222]">
+                      <td className="py-2.5 px-3 font-semibold">
                         {CATEGORY_LABELS[t.category] || t.category}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-medium text-[#222222]">
-                          {t.description}
-                        </div>
+                      <td className="py-2.5 px-3">
+                        <div className="font-medium">{t.description}</div>
                         {t.studentName && (
-                          <div className="text-[#6A6A6A]">{t.studentName}</div>
+                          <div className={mutedText}>{t.studentName}</div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-[#6A6A6A]">
+                      <td className={`py-2.5 px-3 ${mutedText}`}>
                         {t.format === 'online'
                           ? 'Онлайн'
                           : t.format === 'studio'
@@ -1728,14 +2011,14 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                             : '—'}
                       </td>
                       <td
-                        className={`py-3.5 px-5 text-right font-mono-num font-bold whitespace-nowrap ${
-                          t.type === 'income' ? 'text-[#008A05]' : 'text-[#C13515]'
+                        className={`py-2.5 px-3 text-right font-mono-num font-bold whitespace-nowrap ${
+                          t.type === 'income' ? 'text-[#16A34A]' : 'text-[#DC2626]'
                         }`}
                       >
                         {t.type === 'income' ? '+' : '−'}
                         {formatCurrency(t.amount)}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-2.5 px-2 text-right">
                         <button
                           type="button"
                           onClick={() => {
@@ -1747,8 +2030,8 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                               );
                             }
                           }}
-                          className="p-1.5 rounded-lg text-[#6A6A6A] hover:text-[#C13515] cursor-pointer"
-                          title="Удалить операцию"
+                          className={`p-1 hover:text-rose-500 cursor-pointer ${mutedText}`}
+                          title="Удалить"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1758,9 +2041,54 @@ export const StudioBackend: React.FC<StudioBackendProps> = ({
                 </tbody>
               </table>
             </div>
-          </div>
+          </DeskBoxContainer>
         )}
       </main>
+
+      {/* DeskBox Unified Floating Smart Capsule Dock */}
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[94vw]">
+        <div
+          className={`flex items-center gap-1 p-1.5 rounded-2xl shadow-2xl overflow-x-auto ${
+            isDark ? 'deskbox-acrylic-dark' : 'deskbox-acrylic-light'
+          }`}
+        >
+          {(
+            [
+              { id: 'overview', label: 'Рабочий стол', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+              {
+                id: 'bookings',
+                label: `Заявки (${bookings.length})`,
+                icon: <FolderOpen className="w-3.5 h-3.5" />,
+              },
+              {
+                id: 'students',
+                label: `Ученики (${students.length})`,
+                icon: <Users className="w-3.5 h-3.5" />,
+              },
+              { id: 'finance', label: 'Финансы', icon: <Wallet className="w-3.5 h-3.5" /> },
+            ] as const
+          ).map((cap) => {
+            const active = activeTab === cap.id;
+            return (
+              <button
+                key={cap.id}
+                type="button"
+                onClick={() => setActiveTab(cap.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? accentBtn
+                    : isDark
+                      ? 'text-white/75 hover:bg-white/10'
+                      : 'text-[#4B5563] hover:bg-black/5'
+                }`}
+              >
+                {cap.icon}
+                <span>{cap.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <HostingGuideModal
         isOpen={showHostingGuide}
