@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student details, contact information, musical level, prepaid balance, and preferences",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "telegram": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "maxLength": 100 },
+        "level": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "kid"] },
+        "preferredDiscipline": { "type": "string", "enum": ["piano", "vocal", "combo", "consultation"] },
+        "preferredFormat": { "type": "string", "enum": ["studio", "online"] },
+        "balanceLessons": { "type": "number" },
+        "lessonRate": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "level", "preferredDiscipline", "preferredFormat", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Student booking requests and history with pending/confirmed/completed/cancelled status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "contactMethod": { "type": "string", "enum": ["telegram", "whatsapp", "phone"] },
+        "contactValue": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "discipline": { "type": "string", "enum": ["piano", "vocal", "combo", "consultation"] },
+        "format": { "type": "string", "enum": ["studio", "online"] },
+        "skillLevel": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "kid"] },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "preferredTime": { "type": "string", "maxLength": 200 },
+        "scheduledDate": { "type": "string", "maxLength": 50 },
+        "amount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "contactMethod", "contactValue", "discipline", "format", "status", "createdAt"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Individual scheduled lesson records with status, price, payment flag, homework and teacher notes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "discipline": { "type": "string", "enum": ["piano", "vocal", "combo", "consultation"] },
+        "format": { "type": "string", "enum": ["studio", "online"] },
+        "lessonDate": { "type": "string", "maxLength": 50 },
+        "lessonTime": { "type": "string", "maxLength": 20 },
+        "durationMinutes": { "type": "number" },
+        "price": { "type": "number" },
+        "isPaid": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "homework": { "type": "string", "maxLength": 1000 },
+        "teacherNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "discipline", "format", "lessonDate", "durationMinutes", "status", "createdAt"]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Studio cashflow ledger entry for income (lesson payments/subscriptions) and operating expenses",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string", "enum": ["piano", "vocal", "combo", "consultation", "studio_rent", "piano_tuning", "marketing", "other"] },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 30 },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "lessonId": { "type": "string" },
+        "description": { "type": "string", "maxLength": 300 },
+        "format": { "type": "string", "enum": ["studio", "online"] },
+        "paymentMethod": { "type": "string", "enum": ["card", "cash", "transfer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "category", "amount", "date", "description", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": "StudentProfile",
+      "description": "Collection of student profiles and prepaid lesson balances"
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Booking requests and history with pending/confirmed/completed/cancelled status"
+    },
+    "/lessons/{lessonId}": {
+      "schema": "Lesson",
+      "description": "Lesson schedules, homework, and progress tracking with lesson status"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "FinancialTransaction",
+      "description": "Studio financial cashflow ledger (income and expenses)"
+    }
+  }
+}

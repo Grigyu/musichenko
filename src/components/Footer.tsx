@@ -1,99 +1,93 @@
 import React from 'react';
-import { ArrowUp, Share2, MapPin, Send } from 'lucide-react';
+import { Globe, MapPin, Copy, LayoutDashboard } from 'lucide-react';
 import { PROFILE_INFO } from '../data/profileData';
 
 interface FooterProps {
   onCopyLink: () => void;
+  onOpenStudioWorkspace: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onCopyLink }) => {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
+export const Footer: React.FC<FooterProps> = ({
+  onCopyLink,
+  onOpenStudioWorkspace,
+}) => {
   return (
-    <footer className="w-full bg-[#080a0d] border-t border-white/[0.08] py-12 text-slate-400 text-xs">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6 pb-8 border-b border-white/5 text-center md:text-left">
-          {/* Brand info */}
+    <footer className="bg-[#F7F7F7] border-t border-[#DDDDDD] mt-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-[#DDDDDD]">
           <div>
-            <div className="font-serif-display text-xl font-bold text-white">
+            <h3 className="text-sm font-bold text-[#222222] mb-3">
               {PROFILE_INFO.name}
-            </div>
-            <div className="text-slate-400 mt-1">
-              {PROFILE_INFO.studioName}
-            </div>
-            <div className="flex items-center justify-center md:justify-start gap-1 text-slate-500 mt-1">
-              <MapPin className="w-3.5 h-3.5 text-[#d4af37]" />
+            </h3>
+            <p className="text-xs text-[#6A6A6A] leading-relaxed">
+              {PROFILE_INFO.tagline}
+            </p>
+            <p className="text-xs text-[#6A6A6A] mt-2 inline-flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-[#FF385C] shrink-0" />
               <span>{PROFILE_INFO.studioAddress}</span>
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-bold text-[#222222] mb-3">Быстрые разделы</h3>
+            <ul className="space-y-2 text-xs text-[#484848]">
+              <li>
+                <a href="#programs" className="hover:underline">
+                  Программы обучения и цены
+                </a>
+              </li>
+              <li>
+                <a href="#reviews" className="hover:underline">
+                  Отзывы и рейтинг 5.0
+                </a>
+              </li>
+              <li>
+                <a href="#studio" className="hover:underline">
+                  Студия на Краснопресненской 2/1
+                </a>
+              </li>
+              <li>
+                <a href="#contacts" className="hover:underline">
+                  Соцсети, Профи.ру и карты
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-bold text-[#222222] mb-3">
+              Адрес визитки и управление
+            </h3>
+            <div className="space-y-2.5 text-xs">
+              <button
+                type="button"
+                onClick={onCopyLink}
+                className="inline-flex items-center gap-2 text-[#222222] font-medium hover:text-[#FF385C] transition-colors cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>syncmusic.ru/musichenko/</span>
+              </button>
+              <div>
+                <button
+                  type="button"
+                  onClick={onOpenStudioWorkspace}
+                  className="inline-flex items-center gap-1.5 text-[#6A6A6A] hover:text-[#222222] font-medium underline underline-offset-2 cursor-pointer"
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  <span>Кабинет студии, статистика и финансы</span>
+                </button>
+              </div>
             </div>
           </div>
-
-          {/* Quick links */}
-          <div className="flex flex-wrap items-center justify-center gap-4 text-slate-300">
-            <a
-              href={PROFILE_INFO.contacts.telegramPersonal}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white transition-colors"
-            >
-              Telegram
-            </a>
-            <span className="text-slate-700">·</span>
-            <a
-              href={PROFILE_INFO.contacts.profiPiano}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white transition-colors"
-            >
-              Профи.ру Фортепиано
-            </a>
-            <span className="text-slate-700">·</span>
-            <a
-              href={PROFILE_INFO.contacts.profiVocal}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white transition-colors"
-            >
-              Профи.ру Вокал
-            </a>
-            <span className="text-slate-700">·</span>
-            <a
-              href={PROFILE_INFO.contacts.telegramReviews}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white transition-colors"
-            >
-              Канал отзывов
-            </a>
-            <span className="text-slate-700">·</span>
-            <button
-              onClick={onCopyLink}
-              className="hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <Share2 className="w-3 h-3 text-[#d4af37]" />
-              <span>Поделиться визиткой</span>
-            </button>
-          </div>
-
-          {/* Back to top */}
-          <button
-            onClick={scrollToTop}
-            aria-label="Наверх страницы"
-            className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-slate-300 hover:text-white border border-white/5 transition-colors cursor-pointer"
-          >
-            <ArrowUp className="w-4 h-4" />
-          </button>
         </div>
 
-        {/* Bottom copyright and placement note */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6A6A6A]">
           <div>
-            © {new Date().getFullYear()} {PROFILE_INFO.name}. Все права защищены.
+            © {new Date().getFullYear()} {PROFILE_INFO.studioName} · {PROFILE_INFO.name}
           </div>
-          <div className="flex items-center gap-2">
-            <span>Официальное зеркало визитки:</span>
-            <span className="text-slate-400 font-mono">syncmusic.ru/musichenko/</span>
+          <div className="inline-flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5" />
+            <span>Русский (RU) · ₽ RUB</span>
           </div>
         </div>
       </div>

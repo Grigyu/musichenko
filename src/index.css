@@ -2,34 +2,54 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --airbnb-rausch: #FF385C;
+    --airbnb-rausch-hover: #E00B41;
+    --airbnb-ink: #222222;
+    --airbnb-ink-secondary: #6A6A6A;
+    --airbnb-surface: #F7F7F7;
+    --airbnb-border: #DDDDDD;
+    --airbnb-divider: #EBEBEB;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #0c0e12;
-    color: #f1f5f9;
+    background-color: #FFFFFF;
+    color: #222222;
     overflow-x: hidden;
   }
 }
 
-.font-serif-display {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbar */
+.airbnb-cta-gradient {
+  background: linear-gradient(90deg, #E61E4D 0%, #E31C5F 50%, #D70466 100%);
+}
+
+.airbnb-cta-gradient:hover {
+  background: linear-gradient(90deg, #D70466 0%, #BD1E59 50%, #A90A54 100%);
+}
+
+/* Refined light scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f1217;
+  background: #F7F7F7;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a313d;
+  background: #CCCCCC;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f495a;
+  background: #999999;
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Navigation, Compass, Calendar, Check, ExternalLink } from 'lucide-react';
+import { MapPin, Train, ArrowUpRight, Star, CheckCircle2 } from 'lucide-react';
 import { PROFILE_INFO, STUDIO_BENEFITS } from '../data/profileData';
 
 interface StudioSectionProps {
@@ -8,108 +8,108 @@ interface StudioSectionProps {
 
 export const StudioSection: React.FC<StudioSectionProps> = ({ onOpenBooking }) => {
   return (
-    <section id="studio" className="py-14 max-w-5xl mx-auto px-4 sm:px-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="text-xs font-semibold text-[#d4af37] uppercase tracking-wider">
-          Офлайн-пространство в центре
-        </div>
-        <h2 className="font-serif-display text-3xl sm:text-4xl font-bold text-white mt-1">
-          {PROFILE_INFO.studioName}
+    <section id="studio" className="max-w-6xl mx-auto px-4 sm:px-8 py-12 border-t border-[#EBEBEB]">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold tracking-tight text-[#222222]">
+          Где проходят занятия в Москве
         </h2>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
-          Уютная музыкальная студия с акустическим роялем и студийным оборудованием на Краснопресненской набережной
+        <p className="text-sm text-[#6A6A6A] mt-1">
+          {PROFILE_INFO.studioName} · {PROFILE_INFO.studioAddress}
         </p>
       </div>
 
-      {/* Main Studio Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Studio Photo Showcase */}
-        <div className="lg:col-span-7 relative rounded-2xl overflow-hidden border border-white/10 bg-[#13161f] min-h-[300px]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
+        {/* Left: Crisp Studio Photo */}
+        <div className="rounded-2xl overflow-hidden border border-[#DDDDDD] bg-[#F7F7F7] min-h-[280px] sm:min-h-[360px] relative">
           <img
             src={PROFILE_INFO.images.studioInterior}
-            alt="Интерьер студии i Play Piano на Краснопресненской"
+            alt="Интерьер студии музыки i Play Piano на Краснопресненской набережной"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center"
+            className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-transparent to-transparent opacity-80" />
-
-          {/* Overlay Tag */}
-          <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-slate-200">
-            <span className="flex items-center gap-1.5 bg-[#0c0e12]/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
-              <MapPin className="w-3.5 h-3.5 text-[#d4af37]" />
-              <span>{PROFILE_INFO.studioAddress}</span>
-            </span>
+          <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm border border-[#DDDDDD] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <MapPin className="w-5 h-5 text-[#FF385C] shrink-0" />
+              <div>
+                <div className="text-sm font-bold text-[#222222]">
+                  {PROFILE_INFO.studioAddress}
+                </div>
+                <div className="text-xs text-[#6A6A6A]">
+                  Центральный округ · Вид на Москва-реку
+                </div>
+              </div>
+            </div>
+            <a
+              href={PROFILE_INFO.contacts.yandexMaps}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#222222] text-white text-xs font-semibold hover:bg-black transition-colors whitespace-nowrap"
+            >
+              <span>Маршрут</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
 
-        {/* Studio Info & Routes */}
-        <div className="lg:col-span-5 flex flex-col justify-between bg-[#12161f] border border-white/10 rounded-2xl p-6">
+        {/* Right: Studio Highlights & Maps */}
+        <div className="flex flex-col justify-between bg-[#F7F7F7] border border-[#DDDDDD] rounded-2xl p-6 sm:p-8">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-              <Compass className="w-4 h-4 text-[#d4af37]" />
-              <span>Ближайшие станции метро</span>
-            </div>
+            <h3 className="text-lg font-bold text-[#222222] mb-4">
+              Пространство, созданное для живого звука
+            </h3>
 
-            <div className="space-y-2 mb-6">
-              {PROFILE_INFO.metroStations.map((metro, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-xs text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-[#d4af37]" />
-                  <span>{metro}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-              Преимущества студии
-            </div>
-
-            <div className="space-y-3 mb-6">
-              {STUDIO_BENEFITS.map((item, idx) => (
-                <div key={idx} className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-xs font-semibold text-white">{item.title}</div>
-                    <div className="text-[11px] text-slate-400 leading-snug">{item.desc}</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+              {STUDIO_BENEFITS.map((b) => (
+                <div
+                  key={b.title}
+                  className="bg-white border border-[#EBEBEB] rounded-xl p-4"
+                >
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#222222] mb-1">
+                    <CheckCircle2 className="w-4 h-4 text-[#008A05] shrink-0" />
+                    <span>{b.title}</span>
                   </div>
+                  <p className="text-xs text-[#6A6A6A] leading-relaxed">{b.desc}</p>
                 </div>
               ))}
+            </div>
+
+            <div className="mb-6">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#222222] mb-2">
+                <Train className="w-4 h-4 text-[#FF385C]" />
+                <span>Ближайшие станции метро:</span>
+              </div>
+              <p className="text-sm text-[#484848]">
+                {PROFILE_INFO.metroStations.join(' · ')}
+              </p>
             </div>
           </div>
 
-          {/* Action Maps Row */}
-          <div className="space-y-2.5 pt-4 border-t border-white/10">
-            <div className="grid grid-cols-2 gap-2">
-              <a
-                href={PROFILE_INFO.contacts.yandexMaps}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-white bg-[#d4af37]/15 hover:bg-[#d4af37]/25 border border-[#d4af37]/30 rounded-xl transition-colors text-center"
-              >
-                <Navigation className="w-3.5 h-3.5 text-[#d4af37]" />
-                <span>Яндекс.Карты</span>
-                <ExternalLink className="w-3 h-3 opacity-60" />
-              </a>
-
-              <a
-                href={PROFILE_INFO.contacts.googleMaps}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-colors text-center"
-              >
-                <MapPin className="w-3.5 h-3.5 text-blue-400" />
-                <span>Google Maps</span>
-                <ExternalLink className="w-3 h-3 opacity-60" />
-              </a>
-            </div>
-
+          <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#DDDDDD]">
             <button
+              type="button"
               onClick={onOpenBooking}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold text-slate-950 bg-[#d4af37] hover:bg-[#e6c352] rounded-xl transition-colors cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-sm font-semibold transition-colors cursor-pointer"
             >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Записаться на занятие в студию</span>
+              Записаться в студию
             </button>
+            <a
+              href={PROFILE_INFO.contacts.yandexMaps}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DDDDDD] hover:border-[#222222] text-xs font-semibold text-[#222222] transition-colors"
+            >
+              <span>Яндекс.Карты</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href={PROFILE_INFO.contacts.googleMaps}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DDDDDD] hover:border-[#222222] text-xs font-semibold text-[#222222] transition-colors"
+            >
+              <Star className="w-3.5 h-3.5 text-[#008A05]" />
+              <span>Google Отзывы</span>
+            </a>
           </div>
         </div>
       </div>

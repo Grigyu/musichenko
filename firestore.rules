@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Deny-All Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connectivity Test Document
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'gromushkin@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['studentName', 'contactMethod', 'contactValue', 'discipline', 'format', 'status', 'createdAt'])
+        && data.keys().hasOnly(['studentId', 'studentName', 'contactMethod', 'contactValue', 'discipline', 'format', 'skillLevel', 'status', 'preferredTime', 'scheduledDate', 'amount', 'notes', 'createdAt', 'updatedAt'])
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.contactMethod in ['telegram', 'whatsapp', 'phone']
+        && data.contactValue is string && data.contactValue.size() >= 3 && data.contactValue.size() <= 100
+        && data.discipline in ['piano', 'vocal', 'combo', 'consultation']
+        && data.format in ['studio', 'online']
+        && (!('skillLevel' in data) || data.skillLevel in ['beginner', 'intermediate', 'advanced', 'kid'])
+        && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+        && (!('preferredTime' in data) || (data.preferredTime is string && data.preferredTime.size() <= 200))
+        && (!('scheduledDate' in data) || (data.scheduledDate is string && data.scheduledDate.size() <= 50))
+        && (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 1000000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['fullName', 'level', 'preferredDiscipline', 'preferredFormat', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'fullName', 'phone', 'telegram', 'email', 'level', 'preferredDiscipline', 'preferredFormat', 'balanceLessons', 'lessonRate', 'notes', 'createdAt', 'updatedAt'])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.level in ['beginner', 'intermediate', 'advanced', 'kid']
+        && data.preferredDiscipline in ['piano', 'vocal', 'combo', 'consultation']
+        && data.preferredFormat in ['studio', 'online']
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('telegram' in data) || (data.telegram is string && data.telegram.size() <= 60))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 100))
+        && (!('balanceLessons' in data) || (data.balanceLessons is number && data.balanceLessons >= -20 && data.balanceLessons <= 500))
+        && (!('lessonRate' in data) || (data.lessonRate is number && data.lessonRate >= 0 && data.lessonRate <= 100000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    function isValidLesson(data) {
+      return data.keys().hasAll(['studentName', 'discipline', 'format', 'lessonDate', 'durationMinutes', 'status', 'createdAt'])
+        && data.keys().hasOnly(['bookingId', 'studentId', 'studentName', 'discipline', 'format', 'lessonDate', 'lessonTime', 'durationMinutes', 'price', 'isPaid', 'status', 'homework', 'teacherNotes', 'createdAt', 'updatedAt'])
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.discipline in ['piano', 'vocal', 'combo', 'consultation']
+        && data.format in ['studio', 'online']
+        && data.lessonDate is string && data.lessonDate.size() <= 50
+        && (!('lessonTime' in data) || (data.lessonTime is string && data.lessonTime.size() <= 20))
+        && data.durationMinutes is number && data.durationMinutes > 0 && data.durationMinutes <= 360
+        && (!('price' in data) || (data.price is number && data.price >= 0 && data.price <= 500000))
+        && (!('isPaid' in data) || data.isPaid is bool)
+        && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+        && (!('homework' in data) || (data.homework is string && data.homework.size() <= 1000))
+        && (!('teacherNotes' in data) || (data.teacherNotes is string && data.teacherNotes.size() <= 1000))
+        && data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['type', 'category', 'amount', 'date', 'description', 'createdAt'])
+        && data.keys().hasOnly(['type', 'category', 'amount', 'date', 'studentId', 'studentName', 'lessonId', 'description', 'format', 'paymentMethod', 'createdAt', 'updatedAt'])
+        && data.type in ['income', 'expense']
+        && data.category in ['piano', 'vocal', 'combo', 'consultation', 'studio_rent', 'piano_tuning', 'marketing', 'other']
+        && data.amount is number && data.amount > 0 && data.amount <= 10000000
+        && data.date is string && data.date.size() >= 4 && data.date.size() <= 30
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 300
+        && (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 100))
+        && (!('format' in data) || data.format in ['studio', 'online'])
+        && (!('paymentMethod' in data) || data.paymentMethod in ['card', 'cash', 'transfer'])
+        && data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    // 1. Students Collection
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(studentId) && isAdmin() && isValidStudent(request.resource.data);
+      allow update: if isValidId(studentId) && isAdmin() && isValidStudent(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    // 2. Bookings Collection
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid);
+      // Public visitors can submit new booking requests strictly as 'pending'
+      allow create: if isValidId(bookingId) && isValidBooking(request.resource.data) && request.resource.data.status == 'pending';
+      allow update: if isValidId(bookingId) && isValidBooking(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt && (
+        isAdmin() ||
+        (isSignedIn() && resource.data.studentId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) && request.resource.data.status == 'cancelled')
+      );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // 3. Lessons Collection
+    match /lessons/{lessonId} {
+      allow get: if isValidId(lessonId) && (isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid);
+      allow create: if isValidId(lessonId) && isAdmin() && isValidLesson(request.resource.data);
+      allow update: if isValidId(lessonId) && isAdmin() && isValidLesson(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidId(lessonId) && isAdmin();
+    }
+
+    // 4. Financial Transactions Collection
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(transactionId) && isAdmin() && isValidTransaction(request.resource.data);
+      allow update: if isValidId(transactionId) && isAdmin() && isValidTransaction(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidId(transactionId) && isAdmin();
+    }
+
+    // Admins Collection (Restricted)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+  }
+}
